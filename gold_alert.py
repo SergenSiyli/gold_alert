@@ -2,7 +2,7 @@
 Altın (XAU/USD, ons) bildirimi -> Telegram.
 
 GitHub Actions bu script'i her 10 dakikada çalıştırır. Script kendisi karar verir:
-- Saatlik özet: hafta içi, Türkiye saatiyle 09:00-23:00 arası, her saatin
+- Özet: hafta içi, Türkiye saatiyle 09:00-23:59 arası, her 30 dakikalık dilimin
   ilk çalışmasında gönderilir.
 - Sert hareket alarmı: fiyat SON GÖNDERİLEN MESAJDAKİ fiyata göre ALERT_PCT
   (varsayılan %1) veya daha fazla oynarsa, saat/gün fark etmeksizin hemen gönderilir.
@@ -22,6 +22,7 @@ STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.jso
 GRAM_PER_OUNCE = 31.1034768
 TR_TZ = timezone(timedelta(hours=3))  # Türkiye yaz/kış saati uygulamıyor
 SUMMARY_START, SUMMARY_END = 9, 23   # özet saatleri (dahil)
+SUMMARY_EVERY_MIN = 30                # özet sıklığı (dakika; 60'ı bölmeli)
 AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz",
          "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 
@@ -148,7 +149,8 @@ def main(now=None):
         state.update(day=today, open_price=price, open_gram=gram)
 
     body = build_body(now, price, usdtry, state["open_price"], state["open_gram"])
-    hour_key = now.strftime("%Y-%m-%d %H")
+    slot = now.minute // SUMMARY_EVERY_MIN * SUMMARY_EVERY_MIN
+    hour_key = now.strftime("%Y-%m-%d %H:") + f"{slot:02d}"
     in_window = now.weekday() < 5 and SUMMARY_START <= now.hour <= SUMMARY_END
     last_sent = state.get("last_sent_price")
 
